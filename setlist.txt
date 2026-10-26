@@ -1,0 +1,8 @@
+# An example setlist. One song per line, in order: the visual's name, then the
+# song title (the title is just for you; it shows in the terminal).
+# A visual can be used more than once. See every visual name with: uv run visual-art list
+
+pulse      Opener
+bars       Second song
+rings      The slow one
+waveform   Closer

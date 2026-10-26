@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Rendered videos (big; share them outside git)
+renders/
+*.mp4
+*.mov
+
+# Your own pictures and videos for the visuals
+media/
+
+# macOS
+.DS_Store

@@ -84,6 +84,7 @@ uv run visual-art play pulse                   # one visual
 uv run visual-art shuffle --seconds 45         # all of them on a timer, with crossfades
 uv run visual-art shuffle --total 60           # every visual once an hour, evenly spread
 uv run visual-art set setlist.txt              # one visual per song; you press next
+uv run visual-art set --remote                 # ...and move it on from your phone
 uv run visual-art render song.wav --shuffle    # an MP4 that plays anywhere
 ```
 
@@ -95,6 +96,8 @@ Live options: `--device` (audio input), `--channel` (which input on the interfac
 
 `set` plays one visual per song, in the order in [setlist.txt](setlist.txt), and
 only moves on when you tell it to (with a 3-second crossfade; change it with `--fade`).
+It opens on black: the first "next" fades the first song in, and "next" after the
+last song fades back to black.
 
 | To...            | In the window                       | In the terminal |
 |------------------|-------------------------------------|-----------------|
@@ -105,6 +108,15 @@ only moves on when you tell it to (with a 3-second crossfade; change it with `--
 
 Bluetooth foot pedals and page-turner remotes send arrow or Page Up/Down keys,
 so they work as long as the visuals window has focus.
+
+**From your phone:** add `--remote` and the terminal prints an address like
+`http://Your-Mac.local:8765`. Open it on a phone on the same network: a big NEXT
+button, back, and the setlist (tap a song to jump to it). NEXT rests for 2 seconds
+after each tap, so a double tap can't skip a song. Venue Wi-Fi is often flaky or
+blocks devices from seeing each other, so the sure way is to turn on your phone's
+hotspot and join it from the laptop. The first time, macOS asks whether Python may
+accept incoming connections: say Allow. Anyone on the same network can open the
+page, which is another reason to use your own hotspot.
 
 For a show with nobody at the laptop, use `shuffle --total 60`: if a visual
 ever crashes, the show skips to the next one instead of stopping. Use an

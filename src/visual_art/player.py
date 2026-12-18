@@ -2,6 +2,7 @@
 import pygame
 
 from visual_art.audio import AudioInput
+from visual_art.remote import RemoteInput
 from visual_art.show import Show
 from visual_art.terminal import TerminalInput
 
@@ -14,13 +15,15 @@ NUMBER_KEYS = (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4, pygame.K_5,
 
 
 class Player:
-    def __init__(self, show: Show, audio: AudioInput, fullscreen: bool = True, display: int = 0, fps: int = 60) -> None:
+    def __init__(self, show: Show, audio: AudioInput, fullscreen: bool = True, display: int = 0, fps: int = 60,
+                 remote: RemoteInput | None = None) -> None:
         self.show = show
         self.audio = audio
         self.fullscreen = fullscreen
         self.display = display  # which screen: 0 = main, 1 = projector, ... (see `visual-art displays`)
         self.fps = fps
         self.terminal = TerminalInput()
+        self.remote = remote  # a phone, through a web page (remote.py)
 
     def run(self) -> None:
         pygame.display.set_caption("visual-art")
@@ -29,6 +32,7 @@ class Player:
         self.audio.start()
         self._print_help()
         self.terminal.start()
+        self._share_state()
         try:
             running = True
             while running:
@@ -49,21 +53,30 @@ class Player:
                             self.fullscreen = not self.fullscreen
                             screen = self._open_window()
                 for command in self.terminal.commands():
-                    if command in ("", "n", "next"):
-                        self._next()
-                    elif command in ("b", "back", "p", "prev"):
-                        self._back()
-                    elif command.isdigit():
-                        self._jump(int(command) - 1)
-                    elif command in ("q", "quit"):
+                    if command in ("q", "quit"):
                         running = False
-                    else:
+                    elif not self._command(command):
                         print("  ? Enter = next, b = back, a number = that song, q = quit")
+                if self.remote is not None:
+                    for command in self.remote.commands():
+                        self._command(command)
                 self.show.step(self.audio.read(), dt, screen)
                 pygame.display.flip()
         finally:
             self.audio.stop()
             pygame.quit()
+
+    def _command(self, command: str) -> bool:
+        """Next, back or a song number, from the terminal or the phone. False if it isn't one."""
+        if command in ("", "n", "next"):
+            self._next()
+        elif command in ("b", "back", "p", "prev"):
+            self._back()
+        elif command.isdigit():
+            self._jump(int(command) - 1)
+        else:
+            return False
+        return True
 
     def _next(self) -> None:
         self.show.skip()
@@ -80,6 +93,13 @@ class Player:
     def _print_now_playing(self) -> None:
         if self.show.setlist is not None:
             print(f"  ▶ {self.show.setlist.label()}", flush=True)
+        self._share_state()
+
+    def _share_state(self) -> None:
+        """Tell the phone what's on screen."""
+        if self.remote is not None and self.show.setlist is not None:
+            songs = [title or name for name, title in self.show.setlist.songs]
+            self.remote.state = {"index": self.show.setlist.index, "songs": songs}
 
     def _print_help(self) -> None:
         if self.show.setlist is None:
@@ -87,6 +107,8 @@ class Player:
             return
         print("  In the window:  Space / → / PgDn = next song   ← / PgUp = back   1-9, 0 = song number")
         print("  In this terminal:  Enter = next   b = back   a number = that song   q = quit")
+        if self.remote is not None:
+            print("  On your phone (same Wi-Fi):  " + "   or   ".join(self.remote.addresses()))
         print()
         for i, (name, title) in enumerate(self.show.setlist.songs):
             print(f"  {i + 1:2d}. {name:10s}  {title}")

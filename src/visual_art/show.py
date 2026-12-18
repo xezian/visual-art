@@ -1,4 +1,4 @@
-"""The current visual, the shuffle and the crossfade. No window, no clock."""
+"""The current visual, the shuffle or setlist, the crossfade and the fade to black. No window, no clock."""
 import traceback
 
 import pygame
@@ -31,8 +31,15 @@ class Show:
         self.fade_seconds = fade
         # A setlist plays in order and only moves when told; otherwise shuffle.
         self.setlist = setlist
-        self.order = setlist if setlist is not None else Shuffle(names, seed)
-        self.current = self._make(self.order.next())
+        self.order = Shuffle(names, seed) if setlist is None else None
+        if setlist is None:
+            self.current = self._make(self.order.next())
+            self.brightness = self.target_brightness = 1.0
+        else:
+            # A set starts on black, with the first song's visual already running underneath.
+            self.showing = 0  # which song's visual is current
+            self.current = self._make(setlist.names[0])
+            self.brightness = self.target_brightness = 0.0
         self.fade: Crossfade | None = None
         self.time_on_screen = 0.0
         # Off-screen surfaces the crossfade draws each visual onto.
@@ -40,6 +47,8 @@ class Show:
         self.new_surface = pygame.Surface((width, height))
         # Layers drawn over every visual, in order (see effect.py).
         self.effects = effects or []
+        # Laid over everything, effects included, to fade the whole picture to black.
+        self.black = pygame.Surface((width, height))
 
     def step(self, audio: AudioFrame, dt: float, surface: pygame.Surface) -> None:
         self.time_on_screen += dt
@@ -66,21 +75,47 @@ class Show:
             if effect.strength > 0:
                 effect.update(audio, dt)
                 effect.apply(surface)
+        self._fade_brightness(dt, surface)
 
     def skip(self) -> None:
-        """Start a fade to the next visual now."""
-        if len(self.order.names) > 1:
+        """Start a fade to the next visual now. In a set, next after the last song fades to black."""
+        if self.setlist is not None:
+            self._go_to_song(self.setlist.index + 1)
+        elif len(self.order.names) > 1:
             self._fade_to(self.order.next())
 
     def back(self) -> None:
-        """Fade back to the previous song's visual. Setlist only."""
-        if self.setlist is not None and len(self.setlist.names) > 1:
-            self._fade_to(self.setlist.previous())
+        """Fade back to the previous song's visual (or to black before the first). Setlist only."""
+        if self.setlist is not None:
+            self._go_to_song(self.setlist.index - 1)
 
     def jump(self, index: int) -> None:
         """Fade to song number index (0 = first). Setlist only."""
-        if self.setlist is not None and index < len(self.setlist.names):
-            self._fade_to(self.setlist.go_to(index))
+        if self.setlist is not None and 0 <= index < len(self.setlist.names):
+            self._go_to_song(index)
+
+    def _go_to_song(self, index: int) -> None:
+        self.setlist.go_to(index)
+        if self.setlist.dark:
+            self.target_brightness = 0.0
+            return
+        self.target_brightness = 1.0
+        if self.setlist.index != self.showing:
+            self.showing = self.setlist.index
+            self._fade_to(self.setlist.names[self.showing])
+
+    def _fade_brightness(self, dt: float, surface: pygame.Surface) -> None:
+        """Move towards target_brightness over fade_seconds, and darken the picture to match."""
+        rate = dt / self.fade_seconds if self.fade_seconds > 0 else 1.0
+        if self.brightness < self.target_brightness:
+            self.brightness = min(self.target_brightness, self.brightness + rate)
+        elif self.brightness > self.target_brightness:
+            self.brightness = max(self.target_brightness, self.brightness - rate)
+        if self.brightness <= 0:
+            surface.fill((0, 0, 0))
+        elif self.brightness < 1:
+            self.black.set_alpha(int(255 * (1 - self.brightness)))
+            surface.blit(self.black, (0, 0))
 
     def _fade_to(self, name: str) -> None:
         if self.fade is not None:
@@ -100,7 +135,10 @@ class Show:
                     pass
         self.fade = None
         self.time_on_screen = 0.0
-        name = self.order.next()
+        if self.setlist is None:
+            name = self.order.next()
+        else:  # keep the song number where it is; the next press still goes to the next song
+            name = self.setlist.names[(self.showing + 1) % len(self.setlist.names)]
         print(f"  ! skipped to {name}", flush=True)
         self.current = self._make(name)
 

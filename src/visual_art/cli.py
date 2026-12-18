@@ -14,6 +14,7 @@ from visual_art.audio import AudioInput
 from visual_art.new_pack import new_pack
 from visual_art.player import Player
 from visual_art.registry import default_packs, find_effects, find_packs, find_visuals
+from visual_art.remote import RemoteInput
 from visual_art.render import render
 from visual_art.setlist import Setlist, read_setlist
 from visual_art.show import Show
@@ -48,7 +49,9 @@ def main() -> None:
     set_cmd = commands.add_parser("set", help="one visual per song, in setlist order; you press next")
     set_cmd.add_argument("setlist", type=Path, nargs="?", default=Path("setlist.txt"),
                          help="setlist file (default: setlist.txt)")
-    set_cmd.add_argument("--fade", type=float, default=3, help="crossfade length in seconds")
+    set_cmd.add_argument("--fade", type=float, default=3, help="crossfade and fade-to-black length in seconds")
+    set_cmd.add_argument("--remote", type=int, nargs="?", const=8765, metavar="PORT",
+                         help="control the set from a phone on the same Wi-Fi: serve a remote page (port 8765 unless given)")
     add_live_options(set_cmd)
 
     render_cmd = commands.add_parser("render", help="render an audio file to MP4")
@@ -144,8 +147,15 @@ def main() -> None:
             print(f"  {len(visuals)} visuals, {seconds / 60:.1f} minutes each, shuffled; loops forever")
             show = Show(visuals, width, height, names=list(visuals), seconds=seconds, fade=args.fade,
                         effects=make_effects(args, chosen, width, height))
+        remote = None
+        if getattr(args, "remote", None):
+            remote = RemoteInput(args.remote)
+            try:
+                remote.start()
+            except OSError as error:
+                parser.error(f"can't serve the remote on port {args.remote} ({error}); try --remote 8766")
         audio = AudioInput(parse_device(args.device), args.gain, channel=args.channel)
-        Player(show, audio, fullscreen=not args.windowed, display=args.display).run()
+        Player(show, audio, fullscreen=not args.windowed, display=args.display, remote=remote).run()
 
     elif args.command == "render":
         width, height = parse_size(args.size, parser)

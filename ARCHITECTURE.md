@@ -24,6 +24,7 @@ visual-art/
     ├── shuffle.py           # Shuffle: picks which visual comes next
     ├── setlist.py           # Setlist: one visual per song, in order, moves only when told
     ├── terminal.py          # TerminalInput: reads next/back/number typed in the terminal
+    ├── remote.py            # RemoteInput: the same commands from a web page on a phone
     ├── palette.py           # colour helpers: mix, ramp, cycle, gradients, glows
     ├── media.py             # Media: pictures/videos from media/<visual>/, loaded on background threads
     ├── crossfade.py         # Crossfade: blends one visual into the next
@@ -228,6 +229,8 @@ class Show:
 - `names` with one entry and `seconds=None` means one visual, forever (`play`).
 - Several names plus `seconds` means rotate with crossfades (`shuffle`).
 - `seed` makes `Shuffle` pick the same order every time, so a video re-renders identically.
+- With a `setlist`, the show starts on black and `skip()` after the last song fades to black.
+  The fade is a black layer over the finished frame, effects included, so black is truly black.
 
 ### `Player` (player.py)
 

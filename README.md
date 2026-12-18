@@ -32,7 +32,7 @@ Then **close that window and open a new one**, so it can find uv.
 **2. Run the visuals:**
 
 ```bash
-uvx --from https://github.com/xezian/visual-art/archive/refs/tags/v0.1.0.tar.gz visual-art shuffle --windowed --seconds 15
+uvx --from https://github.com/xezian/visual-art/archive/refs/tags/v0.2.0.tar.gz visual-art shuffle --windowed --seconds 15
 ```
 
 The first time takes a minute or two while it downloads everything. A window
@@ -51,7 +51,7 @@ Want visuals that look like your band, your venue or your night? Make your own
 pack: a folder of your own visuals that visual-art plays instead of the examples.
 
 ```bash
-uvx --from https://github.com/xezian/visual-art/archive/refs/tags/v0.1.0.tar.gz visual-art new-pack my-visuals
+uvx --from https://github.com/xezian/visual-art/archive/refs/tags/v0.2.0.tar.gz visual-art new-pack my-visuals
 cd my-visuals
 uv run visual-art play hello --windowed
 ```
@@ -161,7 +161,7 @@ dependencies = ["visual-art"]
 my-band = "my_band"
 
 [tool.uv.sources]
-visual-art = { url = "https://github.com/xezian/visual-art/archive/refs/tags/v0.1.0.tar.gz" }
+visual-art = { url = "https://github.com/xezian/visual-art/archive/refs/tags/v0.2.0.tar.gz" }
 
 [tool.uv.build-backend]
 module-name = "my_band"   # the folder under src/
